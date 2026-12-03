@@ -78,8 +78,8 @@ public class VcrTapePlayer : MonoBehaviour
 
     // Tape seconds per real second
     public float playSpeed = 1f;
-    public float searchSpeed = 60f;   // hold an arrow while playing
-    public float windSpeed = 1000f;   // hold an arrow while stopped
+    public float searchSpeed = 60f;   // FF/RW while playing
+    public float windSpeed = 1000f;   // FF/RW while stopped
 
     public float videoStartDelay = 0.5f; // seconds to show the still while a clip loads/seeks
 
@@ -89,6 +89,7 @@ public class VcrTapePlayer : MonoBehaviour
     bool searching;
     int searchDirection; // 1 = fast-forward, -1 = rewind, 0 = not searching
     int scanDirection;   // like searchDirection, but also while stopped, and only while the tape actually moves
+    int windDirection;   // latched FF/RW: 1 = fast-forward, -1 = rewind, 0 = off
     bool paused;
     string instructions;
     VcrTape activeTape; // null = no tape
@@ -121,6 +122,8 @@ public class VcrTapePlayer : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.P)) Play();
         if (Input.GetKeyDown(KeyCode.O)) Stop();
         if (Input.GetKeyDown(KeyCode.Space)) TogglePause();
+        if (Input.GetKeyDown(KeyCode.RightArrow)) FastForward();
+        if (Input.GetKeyDown(KeyCode.LeftArrow)) Rewind();
 
         scanDirection = 0;
         if (activeTape != null) MoveTape();
@@ -157,6 +160,7 @@ public class VcrTapePlayer : MonoBehaviour
     {
         if (!HasTape()) return;
         state = State.Playing;
+        windDirection = 0; // Play also cancels FF/RW
         SetPaused(false); // Play also resumes a paused tape
     }
 
@@ -164,12 +168,25 @@ public class VcrTapePlayer : MonoBehaviour
     {
         state = State.Stopped;
         paused = false;
+        windDirection = 0;
+    }
+
+    // Press once to start, press again to stop; pressing the other one switches direction
+    public void FastForward() => ToggleWind(1);
+    public void Rewind() => ToggleWind(-1);
+
+    void ToggleWind(int direction)
+    {
+        if (!HasTape() || paused) return;
+        windDirection = windDirection == direction ? 0 : direction;
     }
 
     // Freezes the tape and clip but keeps the overlay up
     public void TogglePause()
     {
-        if (state == State.Playing) SetPaused(!paused);
+        if (state != State.Playing) return;
+        windDirection = 0; // pausing also cancels FF/RW
+        SetPaused(!paused);
     }
 
     void SetPaused(bool value)
@@ -188,9 +205,8 @@ public class VcrTapePlayer : MonoBehaviour
 
     void MoveTape()
     {
-        
-        // Arrows while held: search while playing, fast wind while stopped
-        int direction = (Input.GetKey(KeyCode.RightArrow) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
+        // FF/RW stay on until toggled off: search while playing, fast wind while stopped
+        int direction = windDirection;
         searching = state == State.Playing && !paused && direction != 0;
         searchDirection = searching ? direction : 0;
         if (paused) return;
