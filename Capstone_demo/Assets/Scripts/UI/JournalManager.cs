@@ -16,6 +16,13 @@ public class JournalManager : MonoBehaviour
     [SerializeField] private List<Image> tabBttns;
     [SerializeField] private Sprite inactiveTabBG, activeTabBG;
 
+    [Header("Panels")]
+    [SerializeField] private GameObject journalPanel;
+
+    [Header("Buttons")]
+    [SerializeField] private Button openJournalBttn;
+    [SerializeField] private Button closeJournalBttn;
+
     private int currentPageIndex = 0;
 
     private Color nextEnabledColor;
@@ -23,12 +30,18 @@ public class JournalManager : MonoBehaviour
 
     private void Start()
     {
+        // start hidden
+        journalPanel.SetActive(false);
+
         //default button text colours:
         if (nextBttnText != null) nextEnabledColor = nextBttnText.color;
         if (previousBttnText != null) prevEnabledColor = previousBttnText.color;
+
         // Initialize first page
         UpdatePageDisplay();
     }
+    public void OpenJournal() { journalPanel.SetActive(true); }
+    public void CloseJournal() { journalPanel.SetActive(false); }
 
     private void SetButtonEnabled(Button btn, TMP_Text label, Color enabledColor, bool enabled)
     {
