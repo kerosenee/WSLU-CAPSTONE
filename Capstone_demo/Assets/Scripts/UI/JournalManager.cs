@@ -1,17 +1,23 @@
 using System.Collections.Generic;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class JournalManager : MonoBehaviour
 {
+    [SerializeField] private MonoBehaviour cameraController;
+
     [Header("UI References")]
     [SerializeField] private Button nextBttn;
     [SerializeField] private Button previousBttn;
     [SerializeField] private TMP_Text nextBttnText;
     [SerializeField] private TMP_Text previousBttnText;
-    [SerializeField] private List<GameObject> journalPages;
+
+    [Header("Pages")]
+    [SerializeField] private GameObject defaultPage;          // intro/"cool journal" page
+    [SerializeField] private List<GameObject> journalPages;   // pages 1, 2, ... (NOT including defaultPage)
+
+    [Header("Tabs")]
     [SerializeField] private List<GameObject> tabs;
     [SerializeField] private List<Image> tabBttns;
     [SerializeField] private Sprite inactiveTabBG, activeTabBG;
@@ -23,6 +29,13 @@ public class JournalManager : MonoBehaviour
     [SerializeField] private Button openJournalBttn;
     [SerializeField] private Button closeJournalBttn;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip pageFlip;
+    private AudioSource audioSource;
+
+    [Header("Debug / State")]
+    public bool hasWatched = false;   // toggle in Inspector for testing
+
     private int currentPageIndex = 0;
 
     private Color nextEnabledColor;
@@ -30,18 +43,44 @@ public class JournalManager : MonoBehaviour
 
     private void Start()
     {
-        // start hidden
+        audioSource = GetComponent<AudioSource>();
+
         journalPanel.SetActive(false);
 
-        //default button text colours:
         if (nextBttnText != null) nextEnabledColor = nextBttnText.color;
         if (previousBttnText != null) prevEnabledColor = previousBttnText.color;
 
-        // Initialize first page
         UpdatePageDisplay();
     }
-    public void OpenJournal() { journalPanel.SetActive(true); }
-    public void CloseJournal() { journalPanel.SetActive(false); }
+
+    // Call this from your tape player when the first tape is watched
+    public void OnTapeWatched()
+    {
+        hasWatched = true;
+        currentPageIndex = 0;
+        UpdatePageDisplay();
+    }
+
+    // Optional: for unlocking a specific page (tape 1 -> page 0, tape 2 -> page 1, etc.)
+    public void UnlockPage(int pageIndex)
+    {
+        hasWatched = true;
+        currentPageIndex = Mathf.Clamp(pageIndex, 0, Mathf.Max(0, journalPages.Count - 1));
+        UpdatePageDisplay();
+    }
+
+    public void OpenJournal()
+    {
+        journalPanel.SetActive(true);
+        if (cameraController != null) cameraController.enabled = false;
+        UpdatePageDisplay();
+    }
+
+    public void CloseJournal()
+    {
+        journalPanel.SetActive(false);
+        if (cameraController != null) cameraController.enabled = true;
+    }
 
     private void SetButtonEnabled(Button btn, TMP_Text label, Color enabledColor, bool enabled)
     {
@@ -54,80 +93,73 @@ public class JournalManager : MonoBehaviour
 
     public void SwitchToTab(int tabIndex)
     {
-        //AudioManager.Instance.PlaySFX("SecondaryButton");
-        // for content panels
-        for (int i = 0; i < tabs.Count; i++)
-        {
-            tabs[i].SetActive(i == tabIndex);
-        }
+        audioSource.PlayOneShot(pageFlip);
 
-        //for tab buttons 
+        for (int i = 0; i < tabs.Count; i++)
+            tabs[i].SetActive(i == tabIndex);
+
         for (int i = 0; i < tabBttns.Count; i++)
         {
-            if (i == tabIndex)
-            {
-                // active: white
-                tabBttns[i].color = Color.white;
-                //tabBttns[i].sprite = activeTabBG;
-            }
-            else
-            {
-                // inactive: grey
-                tabBttns[i].color = new Color(0.7f, 0.7f, 0.7f);
-                //tabBttns[i].sprite = inactiveTabBG;
-            }
+            tabBttns[i].color = (i == tabIndex)
+                ? Color.white
+                : new Color(0.7f, 0.7f, 0.7f);
         }
     }
 
-
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.LeftArrow))
-        {
-            PreviousPage();
-        }
-        if (Input.GetKeyDown(KeyCode.RightArrow))
-        {
-            NextPage();
-        }
+        // live-refresh while journal is open so Inspector toggles take effect
+        if (journalPanel != null && journalPanel.activeSelf)
+            UpdatePageDisplay();
+
+        if (!hasWatched) return;
+
+        if (Input.GetKeyDown(KeyCode.LeftArrow)) PreviousPage();
+        if (Input.GetKeyDown(KeyCode.RightArrow)) NextPage();
     }
 
     public void NextPage()
     {
+        if (!hasWatched) return;
         if (currentPageIndex < journalPages.Count - 1)
         {
             currentPageIndex++;
             UpdatePageDisplay();
-            //AudioManager.Instance.PlaySFX("SecondaryButton");
+            audioSource.PlayOneShot(pageFlip);
         }
     }
 
     public void PreviousPage()
     {
+        if (!hasWatched) return;
         if (currentPageIndex > 0)
         {
             currentPageIndex--;
             UpdatePageDisplay();
-            //AudioManager.Instance.PlaySFX("SecondaryButton");
+            audioSource.PlayOneShot(pageFlip);
         }
     }
 
     private void UpdatePageDisplay()
     {
-        // hide all pages
+        // hide everything first
+        if (defaultPage != null) defaultPage.SetActive(false);
         foreach (var page in journalPages)
+            if (page != null) page.SetActive(false);
+
+        // default state: intro page only, no nav
+        if (!hasWatched)
         {
-            if (page != null)
-                page.SetActive(false);
+            if (defaultPage != null) defaultPage.SetActive(true);
+            SetButtonEnabled(nextBttn, nextBttnText, nextEnabledColor, false);
+            SetButtonEnabled(previousBttn, previousBttnText, prevEnabledColor, false);
+            return;
         }
 
-        // show current page
+        // unlocked state: show current journal page
         if (currentPageIndex >= 0 && currentPageIndex < journalPages.Count)
-        {
             journalPages[currentPageIndex].SetActive(true);
-        }
 
-        // update button states
         SetButtonEnabled(nextBttn, nextBttnText, nextEnabledColor, currentPageIndex + 1 < journalPages.Count);
         SetButtonEnabled(previousBttn, previousBttnText, prevEnabledColor, currentPageIndex > 0);
     }
