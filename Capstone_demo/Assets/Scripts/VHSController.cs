@@ -69,7 +69,7 @@ public class VHSController : MonoBehaviour
 
     public void ShowPlay()
     {
-        statusText.text = "PLAY >";
+        statusText.text = "PLAY";
 
         ShowPlaybackText(true);
 
@@ -91,14 +91,14 @@ public class VHSController : MonoBehaviour
 
     public void ShowFastForward(bool preciseSearch)
     {
-        statusText.text = "FF >>";
+        statusText.text = "FF";
 
         ShowSearch(preciseSearch);
     }
 
     public void ShowRewind(bool preciseSearch)
     {
-        statusText.text = "<< REW";
+        statusText.text = "REW";
 
         ShowSearch(preciseSearch);
     }
@@ -166,64 +166,4 @@ void ShowSearch(bool preciseSearch)
         screenMaterial.SetFloat("_Static", staticAmount);
     }
 
-    [Header("Debug")]
-public bool testWithKeyboard = true;
-
-void Update()
-{
-    if (!testWithKeyboard)
-        return;
-
-    if (Input.GetKeyDown(KeyCode.Alpha1))
-    {
-        ShowNoTape();
-    }
-
-    if (Input.GetKeyDown(KeyCode.Alpha2))
-    {
-        ShowReady();
-        UpdateTimestamp(0);
-    }
-
-    if (Input.GetKeyDown(KeyCode.Alpha3))
-    {
-        videoPlayer.Play();
-        ShowPlay();
-    }
-
-    if (Input.GetKeyDown(KeyCode.Alpha4))
-    {
-        videoPlayer.Pause();
-        ShowPause();
-    }
-
-    if (Input.GetKeyDown(KeyCode.Alpha5))
-    {
-        videoPlayer.Play();
-        ShowFastForward(true);
-    }
-
-    if (Input.GetKeyDown(KeyCode.Alpha6))
-    {
-        videoPlayer.Play();
-        ShowRewind(true);
-    }
-
-    if (Input.GetKeyDown(KeyCode.Alpha7))
-    {
-        videoPlayer.Pause();
-        ShowFastForward(false);
-    }
-
-    if (Input.GetKeyDown(KeyCode.Alpha8))
-    {
-        videoPlayer.Pause();
-        ShowRewind(false);
-    }
-
-    if (Input.GetKeyDown(KeyCode.Alpha9))
-    {
-        UpdateTimestamp(763);
-    }
-}
 }
