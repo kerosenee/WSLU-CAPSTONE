@@ -7,6 +7,8 @@ public class InspectItem : MonoBehaviour
     [Range(0.2f, 1f)] public float screenFill = 0.6f;
     public float transitionTime = 0.4f;
 
+    //public AudioClip item;
+    public AudioSource itemPickup;
     public bool useViewRotation = false;
     public Vector3 viewRotation;
 
@@ -19,6 +21,7 @@ public class InspectItem : MonoBehaviour
     public void PickUp(Camera viewer)
     {
         cam = viewer;
+        
 
         if (!isAway)
         {
@@ -39,6 +42,9 @@ public class InspectItem : MonoBehaviour
             float radius = Mathf.Max(bounds.extents.magnitude, 0.001f);
             float visibleHalfHeight = holdDistance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             fitScale = visibleHalfHeight * screenFill / radius;
+
+            itemPickup.Play();
+            
         }
 
         spin = useViewRotation
