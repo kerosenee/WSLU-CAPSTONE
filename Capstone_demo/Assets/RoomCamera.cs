@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,6 +16,10 @@ public class RoomCamera : MonoBehaviour
     public float maxPitch = 60f;
     [Tooltip("How far you can look around while zoomed on a place")]
     public float focusLookLimit = 12f;
+
+    [Header("View distance")]
+    public float nearClip = 0.1f;
+    public float farClip = 5000f;
 
     [Header("Zoom")]
     public float defaultFov = 60f;
@@ -78,7 +81,8 @@ public class RoomCamera : MonoBehaviour
     {
         cam = GetComponent<Camera>();
         cam.orthographic = false;
-        cam.nearClipPlane = 0.05f;
+        cam.nearClipPlane = nearClip;
+        cam.farClipPlane = farClip;
 
         current.position = transform.position;
         current.yaw = transform.eulerAngles.y;
@@ -219,6 +223,12 @@ public class RoomCamera : MonoBehaviour
     void Click(Vector2 pointer)
     {
         if (IsInspecting) return;
+
+        // Debug: shows in the Console what the click hit. Delete once it works.
+        if (Physics.Raycast(cam.ScreenPointToRay(pointer), out RaycastHit info, clickDistance, clickMask))
+            Debug.Log($"Clicked: {info.collider.name}, distance {info.distance:F1}", info.collider);
+        else
+            Debug.Log("Clicked: nothing with a collider within Click Distance");
 
         switch (FindTarget(pointer))
         {
