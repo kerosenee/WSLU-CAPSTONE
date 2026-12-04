@@ -17,10 +17,12 @@ public class VHSController : MonoBehaviour
 
     [Header("Tape Information")]
     public string recordingDate = "NOV.20 2004";
+    public JournalManager journalManager;
 
     [Header("Visual Settings")]
     public float normalGrain = 0.04f;
     public float searchGrain = 0.08f;
+
     public void SetStaticAmount(float amount)
     {
         screenMaterial.SetFloat("_Static", amount);
@@ -31,6 +33,13 @@ public class VHSController : MonoBehaviour
     void Awake()
     {
         screenMaterial = screenRenderer.material;
+        videoPlayer.loopPointReached += OnClipFinished;
+    }
+
+    void OnClipFinished(VideoPlayer vp)
+    {
+        if (journalManager != null && !journalManager.hasWatched)
+            journalManager.OnTapeWatched();
     }
 
     void Start()
