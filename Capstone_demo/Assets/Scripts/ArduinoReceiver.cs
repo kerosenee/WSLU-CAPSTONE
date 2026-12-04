@@ -59,8 +59,8 @@ public class ArduinoReceiver : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogError(
-                "Could not connect to Arduino: " + e.Message
+            Debug.LogWarning(
+                "Arduino not connected. Using keyboard controls."
             );
         }
 
@@ -81,6 +81,7 @@ public class ArduinoReceiver : MonoBehaviour
     void Update()
     {
         ReadArduinoMessages();
+        HandleKeyboardInput();
 
         if (simulatePlayback && currentTape != 0)
         {
@@ -560,6 +561,56 @@ public class ArduinoReceiver : MonoBehaviour
             vhsController.UpdateTimestamp(tapeTime);
         }
     }
+
+    void HandleKeyboardInput()
+{
+    // Only use keyboard if Arduino is not connected
+    if (serialPort != null && serialPort.IsOpen)
+        return;
+
+    // Insert tape
+    if (Input.GetKeyDown(KeyCode.I) && currentTape == 0)
+    {
+        HandleArduinoMessage("TAPE_INSERTED:1");
+    }
+
+    // Ignore playback controls if no tape is inserted
+    if (currentTape == 0)
+        return;
+
+    // Play / Pause
+    if (Input.GetKeyDown(KeyCode.Space))
+    {
+        HandleArduinoMessage(
+            playbackMode == "PLAY" ? "PAUSE" : "PLAY"
+        );
+    }
+
+    // Fast-forward
+    if (Input.GetKeyDown(KeyCode.F))
+    {
+        HandleArduinoMessage("FAST_FORWARD");
+    }
+
+    // Rewind
+    if (Input.GetKeyDown(KeyCode.R))
+    {
+        HandleArduinoMessage("REWIND");
+    }
+
+    // Eject
+    if (Input.GetKeyDown(KeyCode.E))
+    {
+        HandleArduinoMessage("EJECT");
+    }
+
+    // Jump directly to footage for testing
+    if (Input.GetKeyDown(KeyCode.T))
+    {
+        tapeTime = clipStartTime;
+        SetMode("PLAY");
+    }
+}
 
 
     // DISCONNECT
